@@ -7,83 +7,52 @@ TOP_URL = 'https://kinopoiskapiunofficial.tech/api/v2.2/films/top'
 GENRES_URL = 'https://kinopoiskapiunofficial.tech/api/v2.2/films/filters'
 FILMS_URL = 'https://kinopoiskapiunofficial.tech/api/v2.2/films'
 
-def search_movies(keyword: str) -> dict | None:
-    """
-        Ищет фильмы по заданному ключевому слову через HTTP GET-запрос к API Кинопоиска.
-        Возвращает результаты поиска в формате JSON при успешном запросе или None при ошибке.
+TIMEOUT_SECONDS = 15
 
-        :param keyword: Ключевое слово для поиска фильмов.
-        :type keyword: str
-        :return: Словарь с результатами поиска или None, если запрос не удался.
-        :rtype: dict | None
-    """
 
+def _get(url: str, params: dict | None = None) -> dict | None:
+    """Выполняет GET-запрос к API и возвращает JSON или None при любой ошибке."""
     headers = {
         'X-API-KEY': settings.api_key,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
     }
+    try:
+        response = requests.get(
+            url,
+            headers=headers,
+            params=params,
+            timeout=TIMEOUT_SECONDS,
+        )
+    except requests.RequestException:
+        return None
 
-    params = {'keyword': keyword, 'page': 1}
+    if response.status_code != 200:
+        return None
 
-    response = requests.get(BASE_URL, headers=headers, params=params)
-
-    if response.status_code == 200:
+    try:
         return response.json()
-
-    else:
+    except ValueError:
         return None
 
 
-
+def search_movies(keyword: str) -> dict | None:
+    """Ищет фильмы по ключевому слову."""
+    return _get(BASE_URL, {'keyword': keyword, 'page': 1})
 
 
 def get_top_movies(page: int = 1) -> dict | None:
-
-    headers = {
-        'X-API-KEY': settings.api_key,
-        'Content-Type': 'application/json'
-    }
-
-    params = {'page': page, 'type': 'TOP_250_BEST_FILMS'}
-
-    response = requests.get(TOP_URL, headers=headers, params=params)
-
-    if response.status_code == 200:
-        return response.json()
-
-    else:
-        return None
-
+    """Возвращает страницу подборки топ-250."""
+    return _get(TOP_URL, {'page': page, 'type': 'TOP_250_BEST_FILMS'})
 
 
 def get_genres() -> dict | None:
-
-    headers = {
-        'X-API-KEY': settings.api_key,
-        'Content-Type': 'application/json'
-    }
-
-    response = requests.get(GENRES_URL, headers=headers)
-
-    if response.status_code == 200:
-        return response.json()
-
-    else:
-        return None
+    """Возвращает список жанров."""
+    return _get(GENRES_URL)
 
 
 def search_by_genre(genre_id: int, page: int = 1) -> dict | None:
-    headers = {
-        'X-API-KEY': settings.api_key,
-        'Content-Type': 'application/json'
-    }
-    params = {
-        'genres': genre_id,
-        'order': 'RATING',
-        'page': page
-    }
-    response = requests.get(FILMS_URL, headers=headers, params=params)
-    if response.status_code == 200:
-        return response.json()
-    return None
-
+    """Ищет фильмы по жанру в порядке рейтинга."""
+    return _get(
+        FILMS_URL,
+        {'genres': genre_id, 'order': 'RATING', 'page': page},
+    )

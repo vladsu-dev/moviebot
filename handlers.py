@@ -1,4 +1,3 @@
-import json
 import random
 
 import telebot
@@ -206,9 +205,6 @@ def process_search(message):
     """Обрабатывает поисковый запрос."""
     keyword = message.text
     result = search_movies(keyword)
-
-    with open('search_result.json', 'w', encoding='utf-8') as f:
-        json.dump(result, f, indent=2)
 
     if result and result.get('films'):
         films = result['films']
